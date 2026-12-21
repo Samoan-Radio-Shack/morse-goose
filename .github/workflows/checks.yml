@@ -1,0 +1,59 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+# Goose's prebuilt release, checked against the SHA-256 its release page gives.
+env:
+  GOOSE_VERSION: v2026.6
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos-arm64
+            asset: macos-arm64.tar.gz
+            sha256: 5630064dfe42fab06e43f198e3a37586cf7bdb66e75b3a0ba72c23c0ee1b0452
+          - os: ubuntu-latest
+            platform: linux-x64
+            asset: linux-x64.tar.gz
+            sha256: 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b
+          - os: windows-latest
+            platform: windows-x64
+            asset: windows-x64.zip
+            sha256: dd1d8aa6020809e148a6b9161fa16e0d7cfce309e3859108908253b742d46d0d
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Goose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="goose-$GOOSE_VERSION-${{ matrix.asset }}"
+          gh release download "$GOOSE_VERSION" -R aardappel/goose -p "$name" -D "$RUNNER_TEMP"
+          echo "${{ matrix.sha256 }}  $RUNNER_TEMP/$name" | sha256sum -c -
+          case "$name" in
+            *.zip) unzip -q "$RUNNER_TEMP/$name" -d "$RUNNER_TEMP/goose" ;;
+            *) mkdir -p "$RUNNER_TEMP/goose" && tar -xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/goose" ;;
+          esac
+          echo "$RUNNER_TEMP/goose/goose-$GOOSE_VERSION-${{ matrix.platform }}" >> "$GITHUB_PATH"
+      - run: goose version && goose toolchain
+      - run: goose run morse_tests.goose
+      - run: goose build morse.goose
+      - run: ./morse encode "Hello World"

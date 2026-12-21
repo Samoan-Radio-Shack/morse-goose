@@ -1,0 +1,2 @@
+// The C this program builds with: the Windows console switch in src/console.c.
+c_sources = ["src/console.c"];

@@ -1,0 +1,6 @@
+.DS_Store
+/morse
+/morse.exe
+/morse_tests
+/morse_tests.exe
+*.pdb
