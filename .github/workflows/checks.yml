@@ -49,7 +49,8 @@ jobs:
           gh release download "$GOOSE_VERSION" -R aardappel/goose -p "$name" -D "$RUNNER_TEMP"
           echo "${{ matrix.sha256 }}  $RUNNER_TEMP/$name" | sha256sum -c -
           case "$name" in
-            *.zip) unzip -q "$RUNNER_TEMP/$name" -d "$RUNNER_TEMP/goose" ;;
+            # Git Bash on the Windows runner has no unzip, and 7-Zip is installed there.
+            *.zip) 7z x -y -o"$RUNNER_TEMP/goose" "$RUNNER_TEMP/$name" > /dev/null ;;
             *) mkdir -p "$RUNNER_TEMP/goose" && tar -xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/goose" ;;
           esac
           echo "$RUNNER_TEMP/goose/goose-$GOOSE_VERSION-${{ matrix.platform }}" >> "$GITHUB_PATH"
